@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Camera + Hand‑Tracked 3D Particles (Works on ALL Phones)</title>
+  <title>Camera + Hand‑Tracked 3D Particles (Guaranteed Camera Fix)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
     html, body {
@@ -9,43 +9,60 @@
       padding: 0;
       overflow: hidden;
       background: #000;
-    }
-    video {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      object-fit: cover;
-      z-index: -1;
-    }
-    #ui {
-      position: fixed;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: #00ffcc;
-      font-family: monospace;
-      font-size: 13px;
-      z-index: 10;
-    }
+    }video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  z-index: 0;
+}
+
+canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+#ui {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #00ffcc;
+  font-family: monospace;
+  font-size: 13px;
+  z-index: 2;
+}
+
   </style>
 </head>
 <body>
 <div id="ui">Pinch = Grab • Release = Drop</div>
 <video id="video" autoplay muted playsinline></video><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script><script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script><script>
-// ================= CAMERA =================
+// ================= FORCE CAMERA =================
 const video = document.getElementById('video');
-navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-  .then(stream => video.srcObject = stream);
+
+navigator.mediaDevices.getUserMedia({
+  video: { facingMode: 'environment' },
+  audio: false
+}).then(stream => {
+  video.srcObject = stream;
+  video.muted = true;
+  video.playsInline = true;
+  video.onloadedmetadata = () => video.play();
+}).catch(err => alert('Camera error: ' + err.message));
 
 // ================= THREE =================
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.01, 10);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.01, 10);
 camera.position.z = 1;
 
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
 document.body.appendChild(renderer.domElement);
 
 // ================= PARTICLES =================
@@ -55,14 +72,15 @@ const positions = new Float32Array(COUNT * 3);
 const velocities = new Float32Array(COUNT * 3);
 
 for (let i = 0; i < COUNT; i++) {
-  positions[i*3]     = (Math.random() - 0.5) * 0.6;
-  positions[i*3 + 1] = (Math.random() - 0.5) * 0.6;
-  positions[i*3 + 2] = (Math.random() - 0.5) * 0.6;
+  positions[i * 3]     = (Math.random() - 0.5) * 0.6;
+  positions[i * 3 + 1] = (Math.random() - 0.5) * 0.6;
+  positions[i * 3 + 2] = (Math.random() - 0.5) * 0.6;
 }
+
 geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
 const material = new THREE.PointsMaterial({
-  size: 0.01,
+  size: 0.012,
   color: 0xff66ff
 });
 
@@ -70,19 +88,12 @@ const particles = new THREE.Points(geometry, material);
 scene.add(particles);
 
 // ================= PHYSICS =================
-const GRAVITY = -0.0006;
+const GRAVITY = -0.0007;
 const DAMPING = 0.99;
 
 // ================= HAND TRACKING =================
-const hands = new Hands({
-  locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
-});
-
-hands.setOptions({
-  maxNumHands: 1,
-  minDetectionConfidence: 0.7,
-  minTrackingConfidence: 0.7
-});
+const hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+hands.setOptions({ maxNumHands: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.7 });
 
 let pinch = false;
 let palm = { x: 0.5, y: 0.5 };
