@@ -1,48 +1,49 @@
 <!DOCTYPE html><html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Camera + Hand‑Tracked 3D Particles (Guaranteed Camera Fix)</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <style>
+  <title>Hand‑Tracked Camera AR Particles (Stable Mobile)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />  <style>
     html, body {
       margin: 0;
       padding: 0;
       overflow: hidden;
       background: #000;
-    }video {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  object-fit: cover;
-  z-index: 0;
-}
+    }
 
-canvas {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 1;
-}
+    video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: 0;
+    }
 
-#ui {
-  position: fixed;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #00ffcc;
-  font-family: monospace;
-  font-size: 13px;
-  z-index: 2;
-}
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
 
-  </style>
-</head>
+    #ui {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #00ffcc;
+      font-family: monospace;
+      font-size: 13px;
+      z-index: 2;
+    }
+  </style></head>
 <body>
 <div id="ui">Pinch = Grab • Release = Drop</div>
 <video id="video" autoplay muted playsinline></video><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script><script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script><script>
-// ================= FORCE CAMERA =================
+// ================= CAMERA =================
 const video = document.getElementById('video');
 
 navigator.mediaDevices.getUserMedia({
@@ -52,7 +53,10 @@ navigator.mediaDevices.getUserMedia({
   video.srcObject = stream;
   video.muted = true;
   video.playsInline = true;
-  video.onloadedmetadata = () => video.play();
+  video.onloadedmetadata = () => {
+    video.play();
+    renderer.domElement.style.opacity = '1';
+  };
 }).catch(err => alert('Camera error: ' + err.message));
 
 // ================= THREE =================
@@ -66,7 +70,7 @@ renderer.setClearColor(0x000000, 0);
 document.body.appendChild(renderer.domElement);
 
 // ================= PARTICLES =================
-const COUNT = 800;
+const COUNT = 900;
 const geometry = new THREE.BufferGeometry();
 const positions = new Float32Array(COUNT * 3);
 const velocities = new Float32Array(COUNT * 3);
